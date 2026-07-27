@@ -71,8 +71,14 @@ DESCRIPTION_MEDIUMS = [
 ]
 
 MEDIUM_ORDER = [
-    "oil", "watercolor", "gouache", "pen-ink",
-    "charcoal", "pencil", "digital", "photograph",
+    "oil",
+    "watercolor",
+    "gouache",
+    "pen-ink",
+    "charcoal",
+    "pencil",
+    "digital",
+    "photograph",
 ]
 
 

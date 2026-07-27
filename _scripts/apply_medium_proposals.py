@@ -23,8 +23,7 @@ import yaml
 
 ROOT = Path(__file__).parent.parent
 PROPOSALS = ROOT / "_reports" / "medium_review" / "proposals"
-VALID = {"oil", "watercolor", "gouache", "charcoal", "pencil", "pen-ink",
-         "digital", "photograph"}
+VALID = {"oil", "watercolor", "gouache", "charcoal", "pencil", "pen-ink", "digital", "photograph"}
 LEVELS = {"low": 0, "medium": 1, "high": 2}
 
 
@@ -56,8 +55,7 @@ def main() -> int:
                 continue
             if not args.dry_run:
                 lines = text.split("\n")
-                end = next(i for i in range(1, len(lines))
-                           if lines[i].strip() == "---")
+                end = next(i for i in range(1, len(lines)) if lines[i].strip() == "---")
                 lines[end:end] = ["mediums:"] + [f"  - {m}" for m in mediums]
                 path.write_text("\n".join(lines))
             applied += 1

@@ -40,11 +40,13 @@ def check_path(image_path: str, source_file: str, errors: list) -> bool:
                 if fs_path.stem in f.stem or f.stem in fs_path.stem:
                     similar.append(f.name)
 
-        errors.append({
-            "file": source_file,
-            "image": image_path,
-            "similar": similar,
-        })
+        errors.append(
+            {
+                "file": source_file,
+                "image": image_path,
+                "similar": similar,
+            }
+        )
         return False
     return True
 
@@ -65,7 +67,7 @@ def main():
     # Check data files for image references
     for yml_file in sorted(DATA_DIR.glob("*.yml")):
         content = yml_file.read_text()
-        for match in re.finditer(r'image:\s*([^\n]+)', content):
+        for match in re.finditer(r"image:\s*([^\n]+)", content):
             image_path = match.group(1).strip()
             data_count += 1
             check_path(image_path, f"_data/{yml_file.name}", errors)
@@ -73,7 +75,7 @@ def main():
     # Check hub gallery files
     for yml_file in sorted(DATA_DIR.glob("*_galleries.yml")):
         content = yml_file.read_text()
-        for match in re.finditer(r'image:\s*([^\n]+)', content):
+        for match in re.finditer(r"image:\s*([^\n]+)", content):
             image_path = match.group(1).strip()
             data_count += 1
             check_path(image_path, f"_data/{yml_file.name}", errors)
@@ -85,10 +87,10 @@ def main():
         for err in errors:
             print(f"{err['file']}:")
             print(f"  References: {err['image']}")
-            if err['similar']:
+            if err["similar"]:
                 print(f"  Similar files: {', '.join(err['similar'])}")
             else:
-                print(f"  No similar files found")
+                print("  No similar files found")
             print()
     else:
         print("All image references are valid!")

@@ -62,7 +62,7 @@ GALLERY_MAP: dict[str, str | None] = {
     "copy-of-rowing-drawings-2": "the_play",
     "copy-of-cal-marching-band": "cal_band_drawings",
     "copy-of-select-charcoal-drawings": "select_charcoal",
-    "copy-of-finished-drawings": "select_charcoal",   # overlapping source
+    "copy-of-finished-drawings": "select_charcoal",  # overlapping source
     "copy-of-sketches-studies": "perspective_studies",
     # v2: newly harvested pages (SSR + CDX fallback)
     "copy-of-berkeley-campus": "campus_drawings",
@@ -87,6 +87,7 @@ GALLERY_MAP: dict[str, str | None] = {
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def slugify(text: str) -> str:
     """Convert text to a slug, matching the repo's extract_gallery.py convention.
 
@@ -100,7 +101,7 @@ def slugify(text: str) -> str:
     s = urllib.parse.unquote(text)
     s = s.lower()
     # Remove characters the repo strips (apostrophes, quotes, parens, brackets, &)
-    s = re.sub(r"['\"''""()\[\]&]", "", s)
+    s = re.sub(r"['\"''" r"()\[\]&]", "", s)
     s = re.sub(r"[^a-z0-9]+", "-", s)
     return s.strip("-")
 
@@ -118,8 +119,7 @@ def normalize_title(title: str) -> str:
     title = title.replace("'", "'").replace("'", "'")
     title = title.replace(""", '"').replace(""", '"')
     # Em dash / en dash → regular hyphen for comparison
-    title = title.replace("—", "--").replace("–", "-")
-    return title
+    return title.replace("—", "--").replace("–", "-")
 
 
 def _normalize_hash(h: str) -> str:
@@ -149,8 +149,7 @@ def _normalize_for_match(title: str) -> str:
     # Strip leading 'the '
     t = re.sub(r"^the\s+", "", t)
     # Collapse whitespace
-    t = re.sub(r"\s+", " ", t).strip()
-    return t
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def build_hash_index(inventory: dict[str, dict]) -> dict[str, dict]:
@@ -256,15 +255,13 @@ def load_gallery_order(gallery_id: str) -> list[str]:
         return []
     content = path.read_text(encoding="utf-8")
     return [
-        line.strip()[2:].strip()
-        for line in content.splitlines()
-        if line.strip().startswith("- ")
+        line.strip()[2:].strip() for line in content.splitlines() if line.strip().startswith("- ")
     ]
 
 
 def load_inventory() -> dict[str, dict]:
     """Parse _reports/archive_inventory.yml into a dict keyed by page slug."""
-    with open(INVENTORY_FILE, encoding="utf-8") as f:
+    with INVENTORY_FILE.open(encoding="utf-8") as f:
         raw = yaml.safe_load(f)
     return raw or {}
 
@@ -272,6 +269,7 @@ def load_inventory() -> dict[str, dict]:
 # ---------------------------------------------------------------------------
 # Matching
 # ---------------------------------------------------------------------------
+
 
 def _try_slug(
     slug: str,
@@ -317,8 +315,9 @@ def match_item(
                     return result
                 aw_galleries = artworks[result].get("galleries", [])
                 mapped_galleries = set(GALLERY_MAP.values()) - {None}
-                if (gallery_filter in aw_galleries
-                        or not any(g in mapped_galleries for g in aw_galleries)):
+                if gallery_filter in aw_galleries or not any(
+                    g in mapped_galleries for g in aw_galleries
+                ):
                     return result
 
     # 3. Fuzzy title match — normalize and look up in title_index; unique only
@@ -336,10 +335,11 @@ def match_item(
 # YAML output helpers (no external dep)
 # ---------------------------------------------------------------------------
 
+
 def _yaml_str(s: str) -> str:
     if not s:
         return "''"
-    needs_quote = any(c in s for c in ':#{}&*!,[]|>\n') or s[0] in "-?'"
+    needs_quote = any(c in s for c in ":#{}&*!,[]|>\n") or s[0] in "-?'"
     if needs_quote or '"' in s:
         escaped = s.replace("\\", "\\\\").replace('"', '\\"')
         return f'"{escaped}"'
@@ -350,18 +350,24 @@ def _yaml_str(s: str) -> str:
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fix-order", action="store_true",
-                        help="Rewrite gallery data files to archive order (not yet implemented)")
+    parser.add_argument(
+        "--fix-order",
+        action="store_true",
+        help="Rewrite gallery data files to archive order (not yet implemented)",
+    )
     args = parser.parse_args()
 
     rename_map = load_rename_map()
     artworks = load_artworks()
     inventory = load_inventory()
 
-    print(f"Loaded {len(rename_map)} rename entries, {len(artworks)} artworks, "
-          f"{len(inventory)} archive pages")
+    print(
+        f"Loaded {len(rename_map)} rename entries, {len(artworks)} artworks, "
+        f"{len(inventory)} archive pages"
+    )
 
     # --- Build cross-page indexes ---
     hash_index = build_hash_index(inventory)
@@ -402,12 +408,14 @@ def main() -> None:
 
             current_slug = match_item(enriched, rename_map, artworks, title_index, gallery_filter)
             if current_slug is None:
-                unmatched_archive.append({
-                    "page": page_slug,
-                    "original_filename": enriched.get("original_filename", ""),
-                    "media_hash": enriched.get("media_hash", ""),
-                    "title": enriched.get("title", ""),
-                })
+                unmatched_archive.append(
+                    {
+                        "page": page_slug,
+                        "original_filename": enriched.get("original_filename", ""),
+                        "media_hash": enriched.get("media_hash", ""),
+                        "title": enriched.get("title", ""),
+                    }
+                )
                 continue
 
             matched_slugs.setdefault(current_slug, []).append(page_slug)
@@ -419,18 +427,22 @@ def main() -> None:
             if archive_desc:
                 archive_descs_by_slug.setdefault(current_slug, set()).add(archive_desc)
                 if not repo_desc:
-                    add_description.append({
-                        "slug": current_slug,
-                        "description": archive_desc,
-                        "source_page": page_slug,
-                    })
+                    add_description.append(
+                        {
+                            "slug": current_slug,
+                            "description": archive_desc,
+                            "source_page": page_slug,
+                        }
+                    )
                 elif repo_desc != archive_desc:
-                    description_conflicts.append({
-                        "slug": current_slug,
-                        "repo_description": repo_desc,
-                        "archive_description": archive_desc,
-                        "source_page": page_slug,
-                    })
+                    description_conflicts.append(
+                        {
+                            "slug": current_slug,
+                            "repo_description": repo_desc,
+                            "archive_description": archive_desc,
+                            "source_page": page_slug,
+                        }
+                    )
 
             # Title conflict
             archive_title = normalize_title(enriched.get("title", ""))
@@ -438,12 +450,14 @@ def main() -> None:
             if archive_title:
                 archive_titles_by_slug.setdefault(current_slug, set()).add(archive_title)
             if archive_title and repo_title and archive_title != repo_title:
-                title_conflicts.append({
-                    "slug": current_slug,
-                    "repo_title": artwork["title"],
-                    "wix_title": enriched.get("title", ""),
-                    "source_page": page_slug,
-                })
+                title_conflicts.append(
+                    {
+                        "slug": current_slug,
+                        "repo_title": artwork["title"],
+                        "wix_title": enriched.get("title", ""),
+                        "source_page": page_slug,
+                    }
+                )
 
     # Deduplicate add_description: keep one entry per slug (first encountered)
     desc_by_slug: dict[str, dict] = {}
@@ -499,20 +513,24 @@ def main() -> None:
         in_repo_not_archive = sorted(repo_set - archive_set)
 
         if in_archive_not_repo or in_repo_not_archive:
-            membership_mismatches.append({
-                "gallery": gallery_id,
-                "archive_page": page_slug,
-                "in_archive_not_repo": in_archive_not_repo,
-                "in_repo_not_archive": in_repo_not_archive,
-            })
+            membership_mismatches.append(
+                {
+                    "gallery": gallery_id,
+                    "archive_page": page_slug,
+                    "in_archive_not_repo": in_archive_not_repo,
+                    "in_repo_not_archive": in_repo_not_archive,
+                }
+            )
 
         if archive_order != repo_order and archive_set == repo_set:
-            order_mismatches.append({
-                "gallery": gallery_id,
-                "archive_page": page_slug,
-                "archive_order": archive_order,
-                "repo_order": repo_order,
-            })
+            order_mismatches.append(
+                {
+                    "gallery": gallery_id,
+                    "archive_page": page_slug,
+                    "archive_order": archive_order,
+                    "repo_order": repo_order,
+                }
+            )
 
     # --- Fix gallery order ---
     if args.fix_order:
@@ -554,7 +572,7 @@ def main() -> None:
                 continue
 
             path = GALLERIES_DIR / f"{gallery_id}.yml"
-            with open(path, "w", encoding="utf-8") as f:
+            with path.open("w", encoding="utf-8") as f:
                 for slug in archive_order:
                     f.write(f"- {slug}\n")
             print(f"  Updated order: {gallery_id} ({len(archive_order)} slugs)")
@@ -567,7 +585,7 @@ def main() -> None:
     unmatched_repo = sorted(set(artworks.keys()) - matched_set)
 
     # --- Summary ---
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  add_description:       {len(desc_by_slug)} artworks")
     print(f"  description_conflicts: {len(desc_conflict_by_slug)} artworks")
     print(f"  title_conflicts:       {len(title_by_slug)} artworks")
@@ -577,7 +595,7 @@ def main() -> None:
     print(f"  unmatched_repo:        {len(unmatched_repo)} artworks")
 
     # --- Write YAML ---
-    with open(RECONCILIATION_FILE, "w", encoding="utf-8") as f:
+    with RECONCILIATION_FILE.open("w", encoding="utf-8") as f:
         f.write("# Archive reconciliation — generated by reconcile_archive_metadata.py\n\n")
 
         f.write(f"# {len(desc_by_slug)} artworks need a description added\n")

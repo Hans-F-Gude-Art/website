@@ -58,16 +58,20 @@ def main() -> None:
         refs = tagged_by_gallery.get(name, [])[:MAX_REFERENCES]
         lines = [f"cluster: {name}", "references:"]
         for r in refs:
-            lines += [f"  - slug: {r['slug']}",
-                      f"    image: {r['image']}",
-                      f"    mediums: [{', '.join(r['mediums'])}]"]
+            lines += [
+                f"  - slug: {r['slug']}",
+                f"    image: {r['image']}",
+                f"    mediums: [{', '.join(r['mediums'])}]",
+            ]
         if not refs:
             lines[-1] = "references: []"
         lines.append("works:")
         for w in works:
-            lines += [f"  - slug: {w['slug']}",
-                      f"    title: \"{w['title']}\"",
-                      f"    image: {w['image']}"]
+            lines += [
+                f"  - slug: {w['slug']}",
+                f'    title: "{w["title"]}"',
+                f"    image: {w['image']}",
+            ]
         (OUT / f"{name}.yml").write_text("\n".join(lines) + "\n")
         print(f"{name}: {len(works)} works, {len(refs)} references")
     print(f"\nmanifests in {OUT.relative_to(ROOT)}/")

@@ -1,0 +1,27 @@
+# Lint/format config for the Python helper scripts in _scripts/.
+# Run via `make lint-scripts` / `make format-scripts`.
+target-version = "py312"
+line-length = 100
+# Ruff 0.16 formats Python code fences inside Markdown; site content is
+# Prettier's job, not ruff's.
+extend-exclude = ["*.md"]
+
+[lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "SIM",    # flake8-simplify
+    "RET",    # flake8-return
+    "RUF",    # Ruff-specific
+    "PTH",    # flake8-use-pathlib
+]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "RUF001", # Artwork titles carry curly quotes and en dashes; the scripts
+              # that normalize them must name those characters literally
+]

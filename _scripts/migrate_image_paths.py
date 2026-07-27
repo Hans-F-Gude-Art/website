@@ -19,7 +19,7 @@ def migrate_file(filepath: Path) -> bool:
     content = filepath.read_text()
 
     # Match image: followed by a path that doesn't start with /
-    pattern = r'^(image:\s*)([^/\s].*)$'
+    pattern = r"^(image:\s*)([^/\s].*)$"
 
     def replace_path(match):
         prefix = match.group(1)

@@ -7,7 +7,7 @@ the corresponding artwork file.  Skips files that already have a
 description.
 
 Usage:
-    uv run --with pyyaml python3 _scripts/apply_descriptions.py [--dry-run]
+    uv run python3 _scripts/apply_descriptions.py [--dry-run]
 """
 
 import argparse
@@ -15,19 +15,13 @@ import re
 import sys
 from pathlib import Path
 
-try:
-    import yaml
-except ImportError:
-    print("Run with: uv run --with pyyaml python3 ...")
-    sys.exit(1)
-
 ARTWORKS_DIR = Path("_artworks")
 RECONCILIATION_FILE = Path("_reports/archive_reconciliation.yml")
 
 
 def load_descriptions() -> dict[str, str]:
     """Parse add_description section of the reconciliation file."""
-    with open(RECONCILIATION_FILE, encoding="utf-8") as f:
+    with RECONCILIATION_FILE.open(encoding="utf-8") as f:
         content = f.read()
 
     # Grab the add_description block
@@ -47,7 +41,7 @@ def load_descriptions() -> dict[str, str]:
             continue
         # Description line: "    description: ..."
         if current_slug:
-            desc_m = re.match(r'    description: (.+)', line)
+            desc_m = re.match(r"    description: (.+)", line)
             if desc_m:
                 raw = desc_m.group(1)
                 # Strip surrounding double-quotes if present
@@ -73,7 +67,7 @@ def insert_description(content: str, description: str) -> str | None:
     preamble = fm_m.group(1)
     fm_body = fm_m.group(2)
     closing = fm_m.group(3)
-    rest = content[fm_m.end():]
+    rest = content[fm_m.end() :]
 
     # Check if description already exists
     if re.search(r"^description:", fm_body, re.MULTILINE):
@@ -85,17 +79,19 @@ def insert_description(content: str, description: str) -> str | None:
         esc = description.replace('"', '\\"')
         return m.group(0) + f'\ndescription: "{esc}"'
 
-    new_fm, n = re.subn(r'^title:.*', add_after_title, fm_body, count=1, flags=re.MULTILINE)
+    new_fm, n = re.subn(r"^title:.*", add_after_title, fm_body, count=1, flags=re.MULTILINE)
     if n == 0:
         # No title line; append before closing
-        new_fm = fm_body + f'\ndescription: "{description.replace(chr(34), chr(92)+chr(34))}"'
+        new_fm = fm_body + f'\ndescription: "{description.replace(chr(34), chr(92) + chr(34))}"'
 
     return preamble + new_fm + closing + rest
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dry-run", action="store_true", help="Show what would change without writing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Show what would change without writing"
+    )
     args = parser.parse_args()
 
     descriptions = load_descriptions()

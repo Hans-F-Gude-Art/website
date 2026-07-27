@@ -8,9 +8,9 @@ Usage:
     python scripts/generate_artworks.py
 """
 
-import os
 import re
 from pathlib import Path
+
 import yaml
 
 
@@ -71,7 +71,7 @@ def main():
     for yaml_file in yaml_files:
         gallery_id = yaml_filename_to_gallery_id(yaml_file.name)
 
-        with open(yaml_file, "r", encoding="utf-8") as f:
+        with yaml_file.open(encoding="utf-8") as f:
             items = yaml.safe_load(f)
 
         if not items:
@@ -92,10 +92,7 @@ def main():
                 artworks[image]["galleries"].add(gallery_id)
             else:
                 # New artwork
-                artworks[image] = {
-                    "title": title,
-                    "galleries": {gallery_id}
-                }
+                artworks[image] = {"title": title, "galleries": {gallery_id}}
 
     print(f"\nTotal unique artworks: {len(artworks)}")
 
@@ -133,7 +130,7 @@ def main():
 
         # Write file
         output_path = artworks_dir / f"{slug}.md"
-        with open(output_path, "w", encoding="utf-8") as f:
+        with output_path.open("w", encoding="utf-8") as f:
             f.write(content)
 
     print(f"Generated {len(artworks)} artwork files")

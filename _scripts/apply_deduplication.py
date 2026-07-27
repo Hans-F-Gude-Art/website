@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Apply deduplication based on annotated duplicate_images_annotated.yml."""
 
-import os
 import re
-import shutil
 from pathlib import Path
 
 import yaml
@@ -11,7 +9,7 @@ import yaml
 
 def load_dedup_plan(plan_path: Path) -> list[dict]:
     """Load the annotated deduplication plan."""
-    with open(plan_path) as f:
+    with plan_path.open() as f:
         data = yaml.safe_load(f)
     return data.get("duplicates", [])
 
@@ -79,7 +77,7 @@ def update_artwork_files(old_path: str, new_path: str, artworks_dir: Path) -> in
 def extract_artwork_frontmatter(md_file: Path) -> dict | None:
     """Extract frontmatter from an artwork markdown file."""
     content = md_file.read_text()
-    match = re.match(r'^---\n(.*?)\n---', content, re.DOTALL)
+    match = re.match(r"^---\n(.*?)\n---", content, re.DOTALL)
     if match:
         try:
             return yaml.safe_load(match.group(1))
@@ -161,11 +159,7 @@ galleries:
     return stats
 
 
-def process_duplicate_set(
-    dup: dict,
-    base_dir: Path,
-    dry_run: bool = True
-) -> dict:
+def process_duplicate_set(dup: dict, base_dir: Path, dry_run: bool = True) -> dict:
     """Process a single duplicate set.
 
     Returns stats dict with counts.
@@ -241,15 +235,13 @@ def main():
 
     parser = argparse.ArgumentParser(description="Apply image deduplication")
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without making changes"
+        "--dry-run", action="store_true", help="Show what would be done without making changes"
     )
     parser.add_argument(
         "--plan",
         type=Path,
         default=Path("_reports/duplicate_images_annotated.yml"),
-        help="Path to annotated dedup plan"
+        help="Path to annotated dedup plan",
     )
     args = parser.parse_args()
 

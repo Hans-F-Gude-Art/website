@@ -22,10 +22,8 @@ import argparse
 import re
 import subprocess
 import unicodedata
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-
 
 PROJECT_ROOT = Path(__file__).parent.parent
 ARTWORKS_DIR = PROJECT_ROOT / "_artworks"
@@ -36,6 +34,7 @@ DATA_GALLERIES_DIR = PROJECT_ROOT / "_data" / "galleries"
 @dataclass
 class RenamePlan:
     """A planned rename operation."""
+
     md_file: Path
     new_md_name: str
     image_file: Path | None
@@ -64,9 +63,7 @@ def slugify(title: str) -> str:
     slug = re.sub(r"-+", "-", slug)
 
     # Strip leading/trailing hyphens
-    slug = slug.strip("-")
-
-    return slug
+    return slug.strip("-")
 
 
 def is_filename_title(title: str) -> bool:
@@ -80,10 +77,7 @@ def is_filename_title(title: str) -> bool:
         return True
 
     # Looks like IMG_xxxx pattern
-    if re.match(r"^img[-_]\d+", title, re.IGNORECASE):
-        return True
-
-    return False
+    return bool(re.match(r"^img[-_]\d+", title, re.IGNORECASE))
 
 
 def parse_frontmatter(content: str) -> tuple[dict, str]:
@@ -96,8 +90,8 @@ def parse_frontmatter(content: str) -> tuple[dict, str]:
     if not end_match:
         return {}, content
 
-    frontmatter_str = content[4:end_match.start() + 3]
-    body = content[end_match.end() + 3:]
+    frontmatter_str = content[4 : end_match.start() + 3]
+    body = content[end_match.end() + 3 :]
 
     # Simple YAML parsing for our needs
     frontmatter = {}
@@ -204,29 +198,33 @@ def build_rename_plan(md_files: list[Path]) -> list[RenamePlan]:
         # Check if title still looks like a filename
         if is_filename_title(title):
             skip_reason = "Title looks like a filename"
-            plans.append(RenamePlan(
-                md_file=md_file,
-                new_md_name="",
-                image_file=None,
-                new_image_name=None,
-                title=title,
-                warnings=warnings,
-                skip_reason=skip_reason,
-            ))
+            plans.append(
+                RenamePlan(
+                    md_file=md_file,
+                    new_md_name="",
+                    image_file=None,
+                    new_image_name=None,
+                    title=title,
+                    warnings=warnings,
+                    skip_reason=skip_reason,
+                )
+            )
             continue
 
         # Check for duplicate titles
         if title.lower() in duplicate_titles:
             skip_reason = f"Duplicate title (used by {len(title_to_files[title.lower()])} files)"
-            plans.append(RenamePlan(
-                md_file=md_file,
-                new_md_name="",
-                image_file=None,
-                new_image_name=None,
-                title=title,
-                warnings=warnings,
-                skip_reason=skip_reason,
-            ))
+            plans.append(
+                RenamePlan(
+                    md_file=md_file,
+                    new_md_name="",
+                    image_file=None,
+                    new_image_name=None,
+                    title=title,
+                    warnings=warnings,
+                    skip_reason=skip_reason,
+                )
+            )
             continue
 
         # Generate new slug
@@ -240,15 +238,17 @@ def build_rename_plan(md_files: list[Path]) -> list[RenamePlan]:
         # Skip empty slugs
         if not new_slug:
             skip_reason = "Empty slug generated"
-            plans.append(RenamePlan(
-                md_file=md_file,
-                new_md_name="",
-                image_file=None,
-                new_image_name=None,
-                title=title,
-                warnings=warnings,
-                skip_reason=skip_reason,
-            ))
+            plans.append(
+                RenamePlan(
+                    md_file=md_file,
+                    new_md_name="",
+                    image_file=None,
+                    new_image_name=None,
+                    title=title,
+                    warnings=warnings,
+                    skip_reason=skip_reason,
+                )
+            )
             continue
 
         new_md_name = f"{new_slug}.md"
@@ -257,29 +257,33 @@ def build_rename_plan(md_files: list[Path]) -> list[RenamePlan]:
         new_md_path = md_file.parent / new_md_name
         if new_md_path.exists() and new_md_path != md_file:
             skip_reason = f"Target file already exists: {new_md_name}"
-            plans.append(RenamePlan(
-                md_file=md_file,
-                new_md_name="",
-                image_file=None,
-                new_image_name=None,
-                title=title,
-                warnings=warnings,
-                skip_reason=skip_reason,
-            ))
+            plans.append(
+                RenamePlan(
+                    md_file=md_file,
+                    new_md_name="",
+                    image_file=None,
+                    new_image_name=None,
+                    title=title,
+                    warnings=warnings,
+                    skip_reason=skip_reason,
+                )
+            )
             continue
 
         # Check for collision with other planned renames
         if new_md_name in planned_md_names:
             skip_reason = f"Collision with planned rename of {planned_md_names[new_md_name].name}"
-            plans.append(RenamePlan(
-                md_file=md_file,
-                new_md_name="",
-                image_file=None,
-                new_image_name=None,
-                title=title,
-                warnings=warnings,
-                skip_reason=skip_reason,
-            ))
+            plans.append(
+                RenamePlan(
+                    md_file=md_file,
+                    new_md_name="",
+                    image_file=None,
+                    new_image_name=None,
+                    title=title,
+                    warnings=warnings,
+                    skip_reason=skip_reason,
+                )
+            )
             continue
 
         planned_md_names[new_md_name] = md_file
@@ -299,7 +303,9 @@ def build_rename_plan(md_files: list[Path]) -> list[RenamePlan]:
         if old_image_file.exists():
             # Check if image name seems more descriptive
             if image_name_seems_better(old_image_file.name, new_slug):
-                warnings.append(f"Image name '{old_image_file.name}' may be more descriptive than '{new_image_name}'")
+                warnings.append(
+                    f"Image name '{old_image_file.name}' may be more descriptive than '{new_image_name}'"
+                )
 
             if old_image_file == new_image_file:
                 # Image already has correct name
@@ -307,7 +313,9 @@ def build_rename_plan(md_files: list[Path]) -> list[RenamePlan]:
             elif new_image_file.exists():
                 warnings.append(f"Image target already exists: {new_image_name}")
             elif new_image_name in planned_image_names:
-                warnings.append(f"Image collision with planned rename of {planned_image_names[new_image_name].name}")
+                warnings.append(
+                    f"Image collision with planned rename of {planned_image_names[new_image_name].name}"
+                )
             else:
                 image_file = old_image_file
                 final_new_image_name = new_image_name
@@ -315,14 +323,16 @@ def build_rename_plan(md_files: list[Path]) -> list[RenamePlan]:
         else:
             warnings.append(f"Image file not found: {old_image_file.name}")
 
-        plans.append(RenamePlan(
-            md_file=md_file,
-            new_md_name=new_md_name,
-            image_file=image_file,
-            new_image_name=final_new_image_name,
-            title=title,
-            warnings=warnings,
-        ))
+        plans.append(
+            RenamePlan(
+                md_file=md_file,
+                new_md_name=new_md_name,
+                image_file=image_file,
+                new_image_name=final_new_image_name,
+                title=title,
+                warnings=warnings,
+            )
+        )
 
     return plans
 
@@ -385,8 +395,12 @@ def execute_plan(plan: RenamePlan) -> list[str]:
             actions.append(f"git mv {plan.image_file.name} {plan.new_image_name}")
 
             # Update image path in markdown
-            old_image_path = f"/assets/images/galleries/{plan.image_file.parent.name}/{plan.image_file.name}"
-            new_image_path_str = f"/assets/images/galleries/{plan.image_file.parent.name}/{plan.new_image_name}"
+            old_image_path = (
+                f"/assets/images/galleries/{plan.image_file.parent.name}/{plan.image_file.name}"
+            )
+            new_image_path_str = (
+                f"/assets/images/galleries/{plan.image_file.parent.name}/{plan.new_image_name}"
+            )
             update_image_path_in_file(new_md_path, old_image_path, new_image_path_str)
             actions.append(f"Updated image path in {plan.new_md_name}")
         else:
@@ -428,7 +442,7 @@ Safety features:
     md_files = sorted(ARTWORKS_DIR.glob("*.md"))
 
     if args.limit:
-        md_files = md_files[:args.limit]
+        md_files = md_files[: args.limit]
 
     print(f"Building rename plan for {len(md_files)} files...\n")
 
@@ -479,14 +493,14 @@ Safety features:
                 print(f"  {action}")
 
     # Summary
-    print(f"\n=== SUMMARY ===")
+    print("\n=== SUMMARY ===")
     print(f"  Total files scanned: {len(md_files)}")
     print(f"  Skipped: {len(skipped)}")
     print(f"  With warnings: {len(with_warnings)}")
     print(f"  {'Renamed' if args.execute else 'Would rename'}: {len(will_rename)}")
 
     if not args.execute and will_rename:
-        print(f"\nRun with --execute to apply these changes")
+        print("\nRun with --execute to apply these changes")
 
 
 if __name__ == "__main__":

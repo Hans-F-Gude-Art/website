@@ -12,9 +12,8 @@ Usage:
 import json
 import re
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-
 
 # Generic titles that are too vague to be useful as unique identifiers
 GENERIC_TITLES = {
@@ -45,37 +44,26 @@ GENERIC_TITLES = {
 PATTERNS = {
     # File extensions at end of title
     "file_extension": re.compile(r"\.(jpg|jpeg|png|gif|bmp|tiff?)$", re.IGNORECASE),
-
     # Camera prefixes (IMG_, CIMG, PXL_, DSC, etc.)
     "camera_prefix": re.compile(r"^(IMG_|CIMG|PXL_|DSC|DSCN|DSCF|P\d{6,})", re.IGNORECASE),
-
     # Timestamp patterns (YYYYMMDD, YYYYMMDD_HHMMSS, etc.)
     "timestamp": re.compile(r"^20\d{6}[_-]?\d*"),
-
     # URL encoding (%20, %3B, etc.)
     "url_encoded": re.compile(r"%[0-9A-Fa-f]{2}"),
-
     # Wix artifacts
     "wix_artifact": re.compile(r"(for wix|_edited|med res|to web)", re.IGNORECASE),
-
     # Flickr IDs (long numeric with underscores like 2772605131_800182b279_o)
     "flickr_id": re.compile(r"^\d{8,}_[a-f0-9]{8,}_[a-z]$", re.IGNORECASE),
-
     # Hash/UUID-like strings (long hex sequences)
     "hash_string": re.compile(r"[a-f0-9]{24,}", re.IGNORECASE),
-
     # Screenshot patterns
     "screenshot": re.compile(r"^screenshot", re.IGNORECASE),
-
     # Nonsense/keyboard mashing (short strings with no vowels or repeated patterns)
     "nonsense": re.compile(r"^[bcdfghjklmnpqrstvwxz]{4,}$", re.IGNORECASE),
-
     # Very short titles (likely abbreviated or incomplete)
     "too_short": re.compile(r"^.{1,3}$"),
-
     # Titles starting with underscore (likely filename artifacts)
     "underscore_prefix": re.compile(r"^_"),
-
     # Biography misspelling pattern from the data
     "biography_number": re.compile(r"bior?graphy\d+", re.IGNORECASE),
 }
@@ -106,19 +94,20 @@ def classify_title(title: str, title_counts: Counter | None = None) -> tuple[boo
 
     # Check for titles that are mostly digits
     digit_ratio = sum(c.isdigit() for c in title_stripped) / max(len(title_stripped), 1)
-    if digit_ratio > 0.5 and len(title_stripped) > 5:
-        if "mostly_digits" not in reasons:
-            reasons.append("mostly_digits")
+    if digit_ratio > 0.5 and len(title_stripped) > 5 and "mostly_digits" not in reasons:
+        reasons.append("mostly_digits")
 
     # Check for titles with suspicious character patterns (random keyboard mashing)
     # Look for lack of spaces in long titles that have file extension
     if len(title_stripped) > 10 and " " not in title_stripped:
         if any(r in reasons for r in ["file_extension", "camera_prefix"]):
             pass  # Already caught
-        elif re.match(r"^[a-z0-9_-]+$", title_stripped, re.IGNORECASE):
-            # Looks like a filename slug
-            if "filename_pattern" not in reasons:
-                reasons.append("filename_pattern")
+        # Looks like a filename slug
+        elif (
+            re.match(r"^[a-z0-9_-]+$", title_stripped, re.IGNORECASE)
+            and "filename_pattern" not in reasons
+        ):
+            reasons.append("filename_pattern")
 
     # Check for duplicate titles (same title used by multiple artworks)
     if title_counts and title_counts.get(title_lower, 0) > 1:
@@ -146,9 +135,9 @@ def parse_frontmatter(content: str) -> dict:
             if line.startswith("title:"):
                 # Extract title, handling quotes
                 title = line[6:].strip()
-                if title.startswith('"') and title.endswith('"'):
-                    title = title[1:-1]
-                elif title.startswith("'") and title.endswith("'"):
+                if (title.startswith('"') and title.endswith('"')) or (
+                    title.startswith("'") and title.endswith("'")
+                ):
                     title = title[1:-1]
                 result["title"] = title
                 break
@@ -161,7 +150,7 @@ def parse_frontmatter(content: str) -> dict:
 def load_existing_status(status_file: Path) -> dict:
     """Load existing status file if it exists."""
     if status_file.exists():
-        with open(status_file, "r", encoding="utf-8") as f:
+        with status_file.open(encoding="utf-8") as f:
             return json.load(f)
     return {}
 
@@ -186,7 +175,7 @@ def main():
     print("Pass 1: Collecting titles for duplicate detection...")
     all_titles: dict[str, str] = {}  # filename -> title
     for artwork_file in artwork_files:
-        with open(artwork_file, "r", encoding="utf-8") as f:
+        with artwork_file.open(encoding="utf-8") as f:
             content = f.read()
         frontmatter = parse_frontmatter(content)
         title = frontmatter.get("title", "")
@@ -208,7 +197,7 @@ def main():
     # Results
     results = {
         "version": 1,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "statistics": {
             "total": 0,
             "needs_review": 0,
@@ -270,12 +259,12 @@ def main():
             results["statistics"]["good"] += 1
 
     # Write results
-    with open(status_file, "w", encoding="utf-8") as f:
+    with status_file.open("w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
     # Print summary
     print(f"\nResults written to {status_file}")
-    print(f"\nStatistics:")
+    print("\nStatistics:")
     print(f"  Total artworks: {results['statistics']['total']}")
     print(f"  Good titles: {results['statistics']['good']}")
     print(f"  Needs review: {results['statistics']['needs_review']}")
@@ -283,7 +272,7 @@ def main():
     print(f"  Completed: {results['statistics']['completed']}")
 
     if results["by_classification"]:
-        print(f"\nBad titles by classification:")
+        print("\nBad titles by classification:")
         for reason, count in sorted(results["by_classification"].items(), key=lambda x: -x[1]):
             print(f"  {reason}: {count}")
 

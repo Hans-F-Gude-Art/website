@@ -33,6 +33,7 @@ FIXES = {
     "view-towards-old-forge-from-the-docks-x-4-feet-10-x-13-m": "view-towards-old-forge-from-the-docks",
 }
 
+
 def fix_file(filepath):
     content = filepath.read_text()
     fixes = 0
@@ -45,12 +46,14 @@ def fix_file(filepath):
         filepath.write_text(content)
     return fixes
 
+
 def main():
     total = 0
     for yml_file in sorted(DATA_DIR.glob("*.yml")):
         fixes = fix_file(yml_file)
         total += fixes
     print(f"\nFixed {total} references")
+
 
 if __name__ == "__main__":
     main()

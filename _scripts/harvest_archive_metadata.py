@@ -88,8 +88,14 @@ PAGES = {
 
 # Pages that legitimately have zero gallery items.
 NO_GALLERY_PAGES = {
-    "about2", "contact", "copy-of-artist-bio", "copy-of-home",
-    "hfgudeart", "index", "new-drawing-class-offered", "old-versions-of-pages",
+    "about2",
+    "contact",
+    "copy-of-artist-bio",
+    "copy-of-home",
+    "hfgudeart",
+    "index",
+    "new-drawing-class-offered",
+    "old-versions-of-pages",
 }
 
 BASE_SITE = "https://www.hfgudeart.com"
@@ -149,10 +155,7 @@ def cdx_earlier_timestamps(site_slug: str) -> list[str]:
 
 def _has_gallery_content(html: str) -> bool:
     """Return True if the page has any parseable gallery items."""
-    return (
-        "gallery-item-container visible clickable" in html
-        or "wix-warmup-data" in html
-    )
+    return "gallery-item-container visible clickable" in html or "wix-warmup-data" in html
 
 
 def download_page(slug: str, timestamp: str, cache_path: Path, force: bool) -> str | None:
@@ -247,8 +250,7 @@ def _clean_text(s: str | None) -> str:
     s = re.sub(r"\s+", " ", s).strip()
     # Normalize curly quotes to straight quotes for later comparison
     s = s.replace("‘", "'").replace("’", "'")
-    s = s.replace("“", '"').replace("”", '"')
-    return s
+    return s.replace("“", '"').replace("”", '"')
 
 
 def _normalize_hash(h: str) -> str:
@@ -461,11 +463,12 @@ def extract_page_text(html: str) -> list[str]:
 # YAML output helpers (no external dep)
 # ---------------------------------------------------------------------------
 
+
 def _yaml_str(s: str) -> str:
     """Emit a YAML scalar, quoting if necessary."""
     if not s:
         return "''"
-    needs_quote = any(c in s for c in ':#{}&*!,[]|>"\'\n') or s[0] in "-? "
+    needs_quote = any(c in s for c in ":#{}&*!,[]|>\"'\n") or s[0] in "-? "
     if needs_quote:
         escaped = s.replace("\\", "\\\\").replace('"', '\\"')
         return f'"{escaped}"'
@@ -520,6 +523,7 @@ def write_inventory(inventory: dict[str, dict], path: Path) -> None:
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="Re-download even if cached")
@@ -537,7 +541,7 @@ def main() -> None:
     for i, (slug, timestamp) in enumerate(pages_to_process.items()):
         safe = slug.lstrip("/") or "index"
         cache_path = PAGES_DIR / slug_to_filename(slug)
-        print(f"[{i+1}/{len(pages_to_process)}] {slug}", flush=True)
+        print(f"[{i + 1}/{len(pages_to_process)}] {slug}", flush=True)
 
         html = download_page(slug, timestamp, cache_path, args.force)
         if html is None:
@@ -559,7 +563,7 @@ def main() -> None:
         # Second-chance CDX fallback: page still has 0 items after both parsers
         no_items_reason: str | None = None
         if not items and safe not in NO_GALLERY_PAGES:
-            print(f"  0 items after both parsers; trying CDX fallback", flush=True)
+            print("  0 items after both parsers; trying CDX fallback", flush=True)
             earlier = cdx_earlier_timestamps(slug)
             found = False
             for ts in earlier:
@@ -587,7 +591,7 @@ def main() -> None:
                     html = alt_html
                     print(
                         f"  Found {len(items)} items at {ts} "
-                        f"(warmup={len(wi2)}, ssr_new={len(merged2)-len(wi2)})",
+                        f"(warmup={len(wi2)}, ssr_new={len(merged2) - len(wi2)})",
                         flush=True,
                     )
                     found = True

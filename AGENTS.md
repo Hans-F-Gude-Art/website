@@ -31,6 +31,13 @@ uv run python3 _scripts/generate_artworks.py
 uv run --with pyyaml python3 _scripts/extract_gallery.py <html_file> <gallery_id>
 ```
 
+Lint them with Ruff (config in `ruff.toml`; the pre-commit hook runs
+`make lint-scripts` whenever a `.py` file is staged):
+```bash
+make lint-scripts     # ruff check + ruff format --check
+make format-scripts   # ruff format + ruff check --fix
+```
+
 ## Architecture
 
 ### Navigation Model

@@ -8,10 +8,10 @@ Usage:
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, jsonify, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 
 app = Flask(__name__)
 
@@ -24,13 +24,13 @@ ASSETS_DIR = PROJECT_ROOT / "assets"
 
 def load_status():
     """Load the title review status file."""
-    with open(STATUS_FILE, "r", encoding="utf-8") as f:
+    with STATUS_FILE.open(encoding="utf-8") as f:
         return json.load(f)
 
 
 def save_status(status):
     """Save the title review status file."""
-    with open(STATUS_FILE, "w", encoding="utf-8") as f:
+    with STATUS_FILE.open("w", encoding="utf-8") as f:
         json.dump(status, f, indent=2)
 
 
@@ -40,11 +40,13 @@ def get_reviewable_artworks():
     reviewable = []
     for filename, data in status["artworks"].items():
         if data.get("status") == "has_suggestion":
-            reviewable.append({
-                "filename": filename,
-                "title": data.get("title", ""),
-                "suggested_title": data.get("suggested_title", ""),
-            })
+            reviewable.append(
+                {
+                    "filename": filename,
+                    "title": data.get("title", ""),
+                    "suggested_title": data.get("suggested_title", ""),
+                }
+            )
     return reviewable
 
 
@@ -54,7 +56,7 @@ def get_artwork_image_path(filename):
     if not artwork_file.exists():
         return None
 
-    with open(artwork_file, "r", encoding="utf-8") as f:
+    with artwork_file.open(encoding="utf-8") as f:
         content = f.read()
 
     # Parse frontmatter for image field
@@ -70,7 +72,7 @@ def update_artwork_title(filename, new_title):
     if not artwork_file.exists():
         return False
 
-    with open(artwork_file, "r", encoding="utf-8") as f:
+    with artwork_file.open(encoding="utf-8") as f:
         content = f.read()
 
     # Replace title in frontmatter
@@ -80,18 +82,13 @@ def update_artwork_title(filename, new_title):
         f'title: "{new_title}"',
         content,
         count=1,
-        flags=re.MULTILINE
+        flags=re.MULTILINE,
     )
 
     # Remove suggested_title if present
-    new_content = re.sub(
-        r'^suggested_title:\s*.*\n?',
-        '',
-        new_content,
-        flags=re.MULTILINE
-    )
+    new_content = re.sub(r"^suggested_title:\s*.*\n?", "", new_content, flags=re.MULTILINE)
 
-    with open(artwork_file, "w", encoding="utf-8") as f:
+    with artwork_file.open("w", encoding="utf-8") as f:
         f.write(new_content)
 
     return True
@@ -103,10 +100,12 @@ def mark_completed(filename, final_title):
     if filename in status["artworks"]:
         status["artworks"][filename]["status"] = "completed"
         status["artworks"][filename]["final_title"] = final_title
-        status["artworks"][filename]["completed_at"] = datetime.now(timezone.utc).isoformat()
+        status["artworks"][filename]["completed_at"] = datetime.now(UTC).isoformat()
 
         # Update statistics
-        status["statistics"]["has_suggestion"] = max(0, status["statistics"].get("has_suggestion", 0) - 1)
+        status["statistics"]["has_suggestion"] = max(
+            0, status["statistics"].get("has_suggestion", 0) - 1
+        )
         status["statistics"]["completed"] = status["statistics"].get("completed", 0) + 1
 
         save_status(status)
@@ -134,17 +133,16 @@ def review(filename):
 
     # Get all reviewable for navigation
     reviewable = get_reviewable_artworks()
-    current_index = next(
-        (i for i, a in enumerate(reviewable) if a["filename"] == filename),
-        0
-    )
+    current_index = next((i for i, a in enumerate(reviewable) if a["filename"] == filename), 0)
 
     # Get image path
     image_path = get_artwork_image_path(filename)
 
     # Determine prev/next
     prev_filename = reviewable[current_index - 1]["filename"] if current_index > 0 else None
-    next_filename = reviewable[current_index + 1]["filename"] if current_index < len(reviewable) - 1 else None
+    next_filename = (
+        reviewable[current_index + 1]["filename"] if current_index < len(reviewable) - 1 else None
+    )
 
     return render_template(
         "review.html",
@@ -187,10 +185,7 @@ def skip():
     filename = request.form.get("filename")
 
     reviewable = get_reviewable_artworks()
-    current_index = next(
-        (i for i, a in enumerate(reviewable) if a["filename"] == filename),
-        -1
-    )
+    current_index = next((i for i, a in enumerate(reviewable) if a["filename"] == filename), -1)
 
     # Go to next, or wrap to first
     if current_index >= 0 and current_index < len(reviewable) - 1:
@@ -209,10 +204,7 @@ def back():
     filename = request.form.get("filename")
 
     reviewable = get_reviewable_artworks()
-    current_index = next(
-        (i for i, a in enumerate(reviewable) if a["filename"] == filename),
-        0
-    )
+    current_index = next((i for i, a in enumerate(reviewable) if a["filename"] == filename), 0)
 
     # Go to previous, or stay at first
     if current_index > 0:
@@ -228,14 +220,16 @@ def status():
     status_data = load_status()
     reviewable = get_reviewable_artworks()
 
-    return jsonify({
-        "total": status_data["statistics"]["total"],
-        "needs_review": status_data["statistics"]["needs_review"],
-        "has_suggestion": status_data["statistics"]["has_suggestion"],
-        "completed": status_data["statistics"]["completed"],
-        "good": status_data["statistics"]["good"],
-        "remaining": len(reviewable),
-    })
+    return jsonify(
+        {
+            "total": status_data["statistics"]["total"],
+            "needs_review": status_data["statistics"]["needs_review"],
+            "has_suggestion": status_data["statistics"]["has_suggestion"],
+            "completed": status_data["statistics"]["completed"],
+            "good": status_data["statistics"]["good"],
+            "remaining": len(reviewable),
+        }
+    )
 
 
 @app.route("/complete")
@@ -253,6 +247,7 @@ def complete():
 def serve_asset(filepath):
     """Serve asset files (images)."""
     from flask import send_from_directory
+
     return send_from_directory(ASSETS_DIR, filepath)
 
 

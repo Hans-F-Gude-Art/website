@@ -22,6 +22,10 @@ DOCKER_RUN_OPTS := --user $(USER_ID):$(GROUP_ID) -e HOME=/tmp
 # Define reusable Docker run command to reduce boilerplate
 DOCKER_RUN := docker run --rm $(DOCKER_RUN_OPTS) -v $(PWD):$(MOUNT) -w $(MOUNT) $(IMAGE)
 
+# Ruff runs straight from uv's tool cache; pinned so CI, the hook, and
+# local runs all report the same lints.
+RUFF := uvx ruff@0.16.0
+
 # Tier 1: Daily drivers
 .PHONY: serve build clean debug
 
@@ -29,7 +33,7 @@ DOCKER_RUN := docker run --rm $(DOCKER_RUN_OPTS) -v $(PWD):$(MOUNT) -w $(MOUNT) 
 .PHONY: serve-drafts serve-profile
 
 # Tier 3: Domain operations
-.PHONY: image-build image-rebuild deps-lock validate hooks-install
+.PHONY: image-build image-rebuild deps-lock validate hooks-install lint-scripts format-scripts
 
 # Internal targets
 .PHONY: all
@@ -48,6 +52,18 @@ hooks-install: _scripts/pre-commit-hook.sh
 # Run gallery validation manually
 validate:
 	@python3 _scripts/validate_galleries.py
+
+# Lint and format-check the Python scripts.
+lint-scripts:
+	@echo "Running Ruff on _scripts..."
+	@$(RUFF) check _scripts
+	@$(RUFF) format --check _scripts
+
+# Format the Python scripts and apply safe lint fixes.
+format-scripts:
+	@echo "Formatting _scripts with Ruff..."
+	@$(RUFF) format _scripts
+	@$(RUFF) check --fix _scripts
 
 # Manual target to update Gemfile.lock using the correct base Docker image and Bundler version.
 # Uses 'bundle lock --update --normalize-platforms' to regenerate the lockfile.

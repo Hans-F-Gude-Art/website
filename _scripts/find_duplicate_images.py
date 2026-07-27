@@ -9,7 +9,7 @@ from pathlib import Path
 def hash_file(filepath: Path, chunk_size: int = 8192) -> str:
     """Compute SHA256 hash of a file, reading in chunks for efficiency."""
     sha256 = hashlib.sha256()
-    with open(filepath, "rb") as f:
+    with filepath.open("rb") as f:
         while chunk := f.read(chunk_size):
             sha256.update(chunk)
     return sha256.hexdigest()
@@ -38,37 +38,36 @@ def write_report(duplicates: dict[str, list[Path]], output_path: Path, base_dir:
     """Write duplicate report as YAML."""
     # Calculate stats
     total_sets = len(duplicates)
-    total_duplicate_files = sum(len(files) - 1 for files in duplicates.values())  # -1 because one is the "original"
-    space_wasted = sum(
-        files[0].stat().st_size * (len(files) - 1)
-        for files in duplicates.values()
-    )
+    total_duplicate_files = sum(
+        len(files) - 1 for files in duplicates.values()
+    )  # -1 because one is the "original"
+    space_wasted = sum(files[0].stat().st_size * (len(files) - 1) for files in duplicates.values())
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with open(output_path, "w") as f:
-        f.write(f"# Duplicate Image Report\n")
+    with output_path.open("w") as f:
+        f.write("# Duplicate Image Report\n")
         f.write(f"# Duplicate sets found: {total_sets}\n")
         f.write(f"# Total duplicate files: {total_duplicate_files}\n")
         f.write(f"# Potential space savings: {space_wasted / 1024 / 1024:.1f} MB\n")
-        f.write(f"#\n")
-        f.write(f"# Each set below contains identical images (same content, different paths)\n")
-        f.write(f"\n")
-        f.write(f"duplicates:\n")
+        f.write("#\n")
+        f.write("# Each set below contains identical images (same content, different paths)\n")
+        f.write("\n")
+        f.write("duplicates:\n")
 
         # Sort by number of duplicates (most duplicates first)
         sorted_duplicates = sorted(duplicates.items(), key=lambda x: len(x[1]), reverse=True)
 
         for file_hash, files in sorted_duplicates:
             size_bytes = files[0].stat().st_size
-            f.write(f"  - hash: \"{file_hash[:16]}...\"\n")
+            f.write(f'  - hash: "{file_hash[:16]}..."\n')
             f.write(f"    size_bytes: {size_bytes}\n")
             f.write(f"    count: {len(files)}\n")
-            f.write(f"    files:\n")
+            f.write("    files:\n")
             for filepath in sorted(files):
                 relative_path = filepath.relative_to(base_dir)
                 f.write(f"      - {relative_path}\n")
-            f.write(f"\n")
+            f.write("\n")
 
 
 def main():
@@ -88,12 +87,9 @@ def main():
     # Print summary
     total_sets = len(duplicates)
     total_duplicate_files = sum(len(files) - 1 for files in duplicates.values())
-    space_wasted = sum(
-        files[0].stat().st_size * (len(files) - 1)
-        for files in duplicates.values()
-    )
+    space_wasted = sum(files[0].stat().st_size * (len(files) - 1) for files in duplicates.values())
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Duplicate sets found: {total_sets}")
     print(f"  Total duplicate files: {total_duplicate_files}")
     print(f"  Potential space savings: {space_wasted / 1024 / 1024:.1f} MB")

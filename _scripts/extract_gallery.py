@@ -10,11 +10,10 @@ Example:
 """
 
 import argparse
-import os
 import re
 import sys
-import urllib.request
 import urllib.parse
+import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import NamedTuple
@@ -22,6 +21,7 @@ from typing import NamedTuple
 
 class GalleryImage(NamedTuple):
     """Represents an image in the gallery."""
+
     title: str
     original_url: str
     filename: str
@@ -53,7 +53,9 @@ def extract_original_url(wix_url: str) -> str | None:
     wix_url = urllib.parse.unquote(wix_url)
 
     # Match the pattern up to /v1/
-    match = re.search(r"static\.wixstatic\.com/media/([^/]+\.(jpg|jpeg|png|gif|webp))", wix_url, re.IGNORECASE)
+    match = re.search(
+        r"static\.wixstatic\.com/media/([^/]+\.(jpg|jpeg|png|gif|webp))", wix_url, re.IGNORECASE
+    )
     if match:
         return f"https://static.wixstatic.com/media/{match.group(1)}"
     return None
@@ -102,11 +104,13 @@ class GalleryHTMLParser(HTMLParser):
                         counter += 1
                         filename = f"{slug}-{counter}{ext}"
 
-                    self.images.append(GalleryImage(
-                        title=self.current_aria_label,
-                        original_url=original_url,
-                        filename=filename,
-                    ))
+                    self.images.append(
+                        GalleryImage(
+                            title=self.current_aria_label,
+                            original_url=original_url,
+                            filename=filename,
+                        )
+                    )
 
     def handle_endtag(self, tag: str):
         if tag == "div":
@@ -116,7 +120,7 @@ class GalleryHTMLParser(HTMLParser):
 
 def parse_html_file(filepath: Path) -> list[GalleryImage]:
     """Parse an HTML file and extract gallery images."""
-    with open(filepath, "r", encoding="utf-8") as f:
+    with filepath.open(encoding="utf-8") as f:
         content = f.read()
 
     parser = GalleryHTMLParser()
@@ -129,12 +133,13 @@ def download_image(url: str, output_path: Path) -> bool:
     try:
         # Add headers to avoid 403
         request = urllib.request.Request(
-            url,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; gallery-extractor/1.0)"}
+            url, headers={"User-Agent": "Mozilla/5.0 (compatible; gallery-extractor/1.0)"}
         )
-        with urllib.request.urlopen(request, timeout=30) as response:
-            with open(output_path, "wb") as f:
-                f.write(response.read())
+        with (
+            urllib.request.urlopen(request, timeout=30) as response,
+            output_path.open("wb") as f,
+        ):
+            f.write(response.read())
         return True
     except Exception as e:
         print(f"  Error downloading {url}: {e}", file=sys.stderr)
@@ -147,33 +152,24 @@ def generate_yaml(images: list[GalleryImage], gallery_name: str) -> str:
     for img in images:
         # Escape quotes in alt text
         alt_escaped = img.title.replace('"', '\\"')
-        lines.append(f'- image: {gallery_name}/{img.filename}')
+        lines.append(f"- image: {gallery_name}/{img.filename}")
         lines.append(f'  alt: "{alt_escaped}"')
         lines.append("")
     return "\n".join(lines)
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Extract gallery images from WIX HTML files"
-    )
+    parser = argparse.ArgumentParser(description="Extract gallery images from WIX HTML files")
     parser.add_argument("html_file", type=Path, help="Path to the WIX HTML file")
     parser.add_argument("gallery_name", help="Name for the gallery (used in paths)")
     parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path("."),
-        help="Output directory for images and YAML"
+        "--output-dir", type=Path, default=Path(), help="Output directory for images and YAML"
     )
     parser.add_argument(
-        "--download",
-        action="store_true",
-        help="Download images (otherwise just generate YAML)"
+        "--download", action="store_true", help="Download images (otherwise just generate YAML)"
     )
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Show what would be done without doing it"
+        "--dry-run", action="store_true", help="Show what would be done without doing it"
     )
 
     args = parser.parse_args()
@@ -224,7 +220,7 @@ def main():
     # Generate YAML
     yaml_content = generate_yaml(images, args.gallery_name)
     print(f"\nWriting YAML to {yaml_path}...")
-    with open(yaml_path, "w", encoding="utf-8") as f:
+    with yaml_path.open("w", encoding="utf-8") as f:
         f.write(yaml_content)
 
     print("\nDone!")

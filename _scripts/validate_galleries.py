@@ -15,7 +15,6 @@ Usage:
     python3 _scripts/validate_galleries.py [--warn-orphans] [--check-tags]
 """
 
-import re
 import sys
 from pathlib import Path
 
@@ -23,9 +22,9 @@ from pathlib import Path
 def parse_slug_list(content: str) -> list[str]:
     """Parse a YAML file containing a simple list of slugs."""
     slugs = []
-    for line in content.split('\n'):
+    for line in content.split("\n"):
         line = line.strip()
-        if line.startswith('- '):
+        if line.startswith("- "):
             slug = line[2:].strip()
             if slug:
                 slugs.append(slug)
@@ -35,7 +34,7 @@ def parse_slug_list(content: str) -> list[str]:
 def get_artwork_slugs(artworks_dir: Path) -> set[str]:
     """Get all artwork slugs from the _artworks directory."""
     slugs = set()
-    for filepath in artworks_dir.glob('*.md'):
+    for filepath in artworks_dir.glob("*.md"):
         slug = filepath.stem  # filename without .md
         slugs.add(slug)
     return slugs
@@ -44,20 +43,20 @@ def get_artwork_slugs(artworks_dir: Path) -> set[str]:
 def get_artwork_galleries(artworks_dir: Path) -> dict[str, list[str]]:
     """Get mapping of artwork slug to list of galleries it belongs to."""
     artwork_galleries = {}
-    for filepath in artworks_dir.glob('*.md'):
+    for filepath in artworks_dir.glob("*.md"):
         slug = filepath.stem
         content = filepath.read_text()
 
         # Parse galleries from frontmatter
         galleries = []
         in_galleries = False
-        for line in content.split('\n'):
-            if line.strip() == 'galleries:':
+        for line in content.split("\n"):
+            if line.strip() == "galleries:":
                 in_galleries = True
             elif in_galleries:
-                if line.startswith('  - '):
+                if line.startswith("  - "):
                     galleries.append(line.strip()[2:].strip())
-                elif line.startswith('---') or (line and not line.startswith(' ')):
+                elif line.startswith("---") or (line and not line.startswith(" ")):
                     break
 
         artwork_galleries[slug] = galleries
@@ -65,9 +64,12 @@ def get_artwork_galleries(artworks_dir: Path) -> dict[str, list[str]]:
     return artwork_galleries
 
 
-def validate_gallery(filepath: Path, artwork_slugs: set[str],
-                     artwork_galleries: dict[str, list[str]] | None = None,
-                     check_tags: bool = False) -> tuple[list[str], list[str], list[str]]:
+def validate_gallery(
+    filepath: Path,
+    artwork_slugs: set[str],
+    artwork_galleries: dict[str, list[str]] | None = None,
+    check_tags: bool = False,
+) -> tuple[list[str], list[str], list[str]]:
     """Validate a single gallery data file.
 
     Returns: (errors, warnings, slugs_used)
@@ -80,13 +82,15 @@ def validate_gallery(filepath: Path, artwork_slugs: set[str],
     slugs = parse_slug_list(content)
 
     # Derive gallery_id from filename (e.g., cal_rowing.yml -> cal-rowing)
-    gallery_id = filepath.stem.replace('_', '-')
+    gallery_id = filepath.stem.replace("_", "-")
 
     # Check for duplicates
     seen = {}
     for i, slug in enumerate(slugs, 1):
         if slug in seen:
-            errors.append(f"{filepath.name}:{i}: duplicate slug '{slug}' (first at line {seen[slug]})")
+            errors.append(
+                f"{filepath.name}:{i}: duplicate slug '{slug}' (first at line {seen[slug]})"
+            )
         else:
             seen[slug] = i
             slugs_used.append(slug)
@@ -98,7 +102,9 @@ def validate_gallery(filepath: Path, artwork_slugs: set[str],
             # Check if artwork is tagged for this gallery
             artwork_tags = artwork_galleries.get(slug, [])
             if gallery_id not in artwork_tags:
-                errors.append(f"{filepath.name}:{i}: artwork '{slug}' not tagged for gallery '{gallery_id}' (tagged: {artwork_tags})")
+                errors.append(
+                    f"{filepath.name}:{i}: artwork '{slug}' not tagged for gallery '{gallery_id}' (tagged: {artwork_tags})"
+                )
 
     return errors, warnings, slugs_used
 
@@ -106,22 +112,30 @@ def validate_gallery(filepath: Path, artwork_slugs: set[str],
 def main():
     import argparse
 
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--warn-orphans', action='store_true',
-                        help="Warn about artworks not in any gallery")
-    parser.add_argument('--error-orphans', action='store_true',
-                        help="Treat orphaned artworks as errors (implies --warn-orphans)")
-    parser.add_argument('--check-tags', action='store_true',
-                        help="Check that artworks are tagged for the galleries they appear in")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--warn-orphans", action="store_true", help="Warn about artworks not in any gallery"
+    )
+    parser.add_argument(
+        "--error-orphans",
+        action="store_true",
+        help="Treat orphaned artworks as errors (implies --warn-orphans)",
+    )
+    parser.add_argument(
+        "--check-tags",
+        action="store_true",
+        help="Check that artworks are tagged for the galleries they appear in",
+    )
     args = parser.parse_args()
 
     # Find project root (where _data and _artworks are)
     script_dir = Path(__file__).parent
     project_root = script_dir.parent
 
-    galleries_dir = project_root / '_data' / 'galleries'
-    artworks_dir = project_root / '_artworks'
+    galleries_dir = project_root / "_data" / "galleries"
+    artworks_dir = project_root / "_artworks"
 
     if not galleries_dir.exists():
         print(f"ERROR: {galleries_dir} does not exist")
@@ -145,7 +159,7 @@ def main():
     all_warnings = []
     all_slugs_used = set()
 
-    gallery_files = sorted(galleries_dir.glob('*.yml'))
+    gallery_files = sorted(galleries_dir.glob("*.yml"))
     print(f"Validating {len(gallery_files)} gallery data files...\n")
 
     for filepath in gallery_files:
@@ -186,13 +200,12 @@ def main():
     if error_count == 0 and warning_count == 0:
         print("All checks passed.")
         return 0
-    elif error_count == 0:
+    if error_count == 0:
         print(f"Passed with {warning_count} warning(s).")
         return 0
-    else:
-        print(f"FAILED: {error_count} error(s), {warning_count} warning(s).")
-        return 1
+    print(f"FAILED: {error_count} error(s), {warning_count} warning(s).")
+    return 1
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
