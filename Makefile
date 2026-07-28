@@ -51,7 +51,7 @@ hooks-install: _scripts/pre-commit-hook.sh
 
 # Run gallery validation manually
 validate:
-	@python3 _scripts/validate_galleries.py
+	@uv run _scripts/validate_galleries.py
 
 # Lint and format-check the Python scripts.
 lint-scripts:

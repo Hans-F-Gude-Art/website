@@ -25,10 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8
 
       - name: Validate gallery data
-        run: python3 _scripts/validate_galleries.py
+        run: uv run _scripts/validate_galleries.py
+
+      - name: Lint Python scripts
+        run: make lint-scripts
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1

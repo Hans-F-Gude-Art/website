@@ -6,7 +6,7 @@
 set -e
 
 echo "Validating gallery data..."
-python3 _scripts/validate_galleries.py
+uv run _scripts/validate_galleries.py
 
 echo "Gallery validation passed."
 
