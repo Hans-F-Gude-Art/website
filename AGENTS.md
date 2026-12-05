@@ -101,7 +101,7 @@ renaming a slug does not require moving the image.
 
 `--check-membership` checks the reverse: every gallery tagged in an
 artwork's `galleries` must have a data file that lists the artwork. The
-pre-commit hook and CI do not run it yet; see `_bugs/bugs.md`.
+pre-commit hook, `make validate`, and CI run both checks.
 
 ### Image Storage
 
