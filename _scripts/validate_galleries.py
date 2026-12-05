@@ -5,6 +5,8 @@ Checks:
 - ERROR: Duplicate slugs within a gallery data file
 - ERROR: Slugs in data file with no matching artwork
 - ERROR: Artwork not tagged for the gallery it appears in (--check-tags)
+- ERROR: Artwork tagged for a gallery whose data file does not list it
+  (--check-membership)
 - WARNING: Artwork files not referenced by any gallery (--warn-orphans)
 
 Exit codes:
@@ -13,6 +15,7 @@ Exit codes:
 
 Usage:
     python3 _scripts/validate_galleries.py [--warn-orphans] [--check-tags]
+        [--check-membership]
 """
 
 import re
@@ -103,6 +106,26 @@ def validate_gallery(filepath: Path, artwork_slugs: set[str],
     return errors, warnings, slugs_used
 
 
+def check_membership(artwork_galleries: dict[str, list[str]],
+                     gallery_slugs: dict[str, list[str]]) -> list[str]:
+    """Report artworks tagged for a gallery whose data file does not list them.
+
+    This is the reverse of the --check-tags check. A tag that names a
+    gallery with no data file is also reported, because the artwork can
+    appear in no gallery page for that tag.
+    """
+    errors = []
+    for slug in sorted(artwork_galleries):
+        for gallery_id in artwork_galleries[slug]:
+            if gallery_id not in gallery_slugs:
+                errors.append(f"_artworks/{slug}.md: tagged for gallery '{gallery_id}', "
+                              f"which has no data file")
+            elif slug not in gallery_slugs[gallery_id]:
+                errors.append(f"_artworks/{slug}.md: tagged for gallery '{gallery_id}' "
+                              f"but not listed in its data file")
+    return errors
+
+
 def main():
     import argparse
 
@@ -114,6 +137,8 @@ def main():
                         help="Treat orphaned artworks as errors (implies --warn-orphans)")
     parser.add_argument('--check-tags', action='store_true',
                         help="Check that artworks are tagged for the galleries they appear in")
+    parser.add_argument('--check-membership', action='store_true',
+                        help="Check that gallery data files list every artwork tagged for them")
     args = parser.parse_args()
 
     # Find project root (where _data and _artworks are)
@@ -137,24 +162,29 @@ def main():
 
     # Get artwork gallery tags if needed
     artwork_galleries = None
-    if args.check_tags:
+    if args.check_tags or args.check_membership:
         artwork_galleries = get_artwork_galleries(artworks_dir)
 
     # Validate each gallery
     all_errors = []
     all_warnings = []
     all_slugs_used = set()
+    gallery_slugs = {}
 
     gallery_files = sorted(galleries_dir.glob('*.yml'))
     print(f"Validating {len(gallery_files)} gallery data files...\n")
 
     for filepath in gallery_files:
+        gallery_slugs[filepath.stem.replace('_', '-')] = parse_slug_list(filepath.read_text())
         errors, warnings, slugs_used = validate_gallery(
             filepath, artwork_slugs, artwork_galleries, check_tags=args.check_tags
         )
         all_errors.extend(errors)
         all_warnings.extend(warnings)
         all_slugs_used.update(slugs_used)
+
+    if args.check_membership:
+        all_errors.extend(check_membership(artwork_galleries, gallery_slugs))
 
     # Check for orphaned artworks
     if args.warn_orphans or args.error_orphans:

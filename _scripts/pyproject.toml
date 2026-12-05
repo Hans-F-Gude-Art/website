@@ -15,4 +15,4 @@ browser = ["playwright>=1.65"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["ci"]
+pythonpath = ["ci", "."]

@@ -99,6 +99,10 @@ An artwork's slug is its filename without `.md`; the validator does not read
 data file that lists it. The `image` path is independent of the slug:
 renaming a slug does not require moving the image.
 
+`--check-membership` checks the reverse: every gallery tagged in an
+artwork's `galleries` must have a data file that lists the artwork. The
+pre-commit hook and CI do not run it yet; see `_bugs/bugs.md`.
+
 ### Image Storage
 
 Images stored in `assets/images/galleries/{gallery-id}/`. All `image` fields use absolute paths from site root (e.g., `/assets/images/galleries/...`). Use `relative_url` filter in templates.
