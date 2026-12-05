@@ -423,6 +423,8 @@ responsive image:
   on CI output. Copies are converted to sRGB, so on wide-gamut displays
   the copies of the Adobe RGB and Display P3 originals (about two dozen)
   lose their most saturated colors; the linked original keeps them.
+  The loss is visible only on *Theodore*, *Oski Gothic*,
+  *Oski Nighthawk*, and *Blue Oski*.
 - **`ImageDimensionsInjector`** runs after rendering. It adds `width` and
   `height` to every `<img>` (from `ImageDimensions`, which reads raster
   sizes with FastImage and SVG root sizes with Nokogiri), and `srcset` and
@@ -440,8 +442,16 @@ to the full-resolution file. With the WebP copies, `_site/` is about
 as hard: the deploy logs "Uploaded artifact size ... exceeds the allowed
 size of 1 GB. Deployment might fail." and GitHub may email the owner.
 This is a deliberate choice (November 2026). If GitHub enforces the
-limit, the fallback is to downscale originals over 3000 px on the long
-side, which brings the site to about 750 MB.
+limit, the fallbacks are to lower the WebP quality of the 1600 px and
+2400 px copies, or to downscale originals over 3000 px on the long side,
+which brings the site to about 750 MB. `actions/upload-pages-artifact`
+itself accepts up to 10 GB.
+
+To compare a local build with the live site, use `make build`. `make serve`
+sets `url: ""` (`_config_docker.yml`) and emits relative metadata, so its
+canonical, Open Graph, and sitemap URLs differ from production. Compare
+page bytes and selected images; page-timing scores from a local host and
+the live host are not comparable.
 
 `make check-images` loads sample pages in headless Chromium at every
 breakpoint and at 1x, 2x, and 3x, and fails when a `sizes` value does not

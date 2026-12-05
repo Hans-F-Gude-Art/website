@@ -94,6 +94,9 @@ mediums:
 
 `uv run python3 _scripts/validate_galleries.py --check-tags` must pass: every
 slug in a gallery data file needs a matching artwork tagged with that gallery.
+An artwork's slug is its filename without `.md`, so renaming an artwork file
+renames its slug in every gallery data file. The `image` path is set
+independently: renaming a slug does not require moving the image.
 
 ### Image Storage
 
