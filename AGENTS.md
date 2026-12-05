@@ -1,7 +1,7 @@
 # AGENTS.md
 
 This file provides guidance to LLM coding agents when working with code in
-this repository. `GEMINI.md` is a symlink to this file.
+this repository.
 
 ## Project Overview
 
@@ -94,9 +94,10 @@ mediums:
 
 `uv run python3 _scripts/validate_galleries.py --check-tags` must pass: every
 slug in a gallery data file needs a matching artwork tagged with that gallery.
-An artwork's slug is its filename without `.md`, so renaming an artwork file
-renames its slug in every gallery data file. The `image` path is set
-independently: renaming a slug does not require moving the image.
+An artwork's slug is its filename without `.md`; the validator does not read
+`title`. Renaming an artwork file changes its slug, so update every gallery
+data file that lists it. The `image` path is independent of the slug:
+renaming a slug does not require moving the image.
 
 ### Image Storage
 
