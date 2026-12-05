@@ -11,7 +11,7 @@ dev = [
 ]
 # Headless Chromium for ci/check_image_sizes.py; kept out of `dev` so the
 # script tests do not download a browser.
-browser = ["playwright>=1.65"]
+browser = ["playwright>=1.65.2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
