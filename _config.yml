@@ -55,6 +55,7 @@ exclude:
   - Rakefile
   - _scripts
   - .worktrees/
+  - AGENTS.md
   - _coverage
   - redirects.json
   - vendor
